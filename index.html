@@ -148,6 +148,10 @@ button{cursor:pointer}
   .verdict .say img{width:40px;height:40px;border-radius:50%;flex:none}
   .need{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
   .need:first-child{border-top:0}
+  .need b{flex:none}
+  .need.sum{background:var(--yel2);margin:0 -16px;padding:10px 16px;border-top:2px solid var(--yel)}
+  .need.sum>span{font-weight:700}.need.sum .note{font-weight:400}
+  .need.sum+.need{border-top:0}
   .need b{font-family:Jua,sans-serif;font-size:24px;font-weight:400;white-space:nowrap}
   select.f{width:100%;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:46px;font-size:16px}
   </style>
@@ -455,8 +459,14 @@ function renderGoal(){
   const ratio = need / s.remain;
   V.innerHTML = '<div class="verdict v-go"><p class="note" style="margin:0">목표 '+esc(goal.g)+'('+fmt(goal.min)+'점 이상)까지</p><h3 style="margin:6px 0 0">남은 평가 '+s.left.length+'개에서 반영 점수 합계</h3><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span class="big">'+fmt(need)+'점</span><b>이상</b><span class="note" style="margin:0">(남은 '+fmt(s.remain)+'점의 '+fmt(up2(ratio*100))+'%)</span></div>'+say('지금부터 하면 껄무새 안 돼요!')+'</div>';
   E.classList.remove('hide');
-  E.innerHTML = '<h3>남은 평가에서 모두 같은 비율로 받는다면</h3>' +
-    s.left.map(it => '<div class="need"><span>'+esc(itemName(it))+'<br><span class="note">'+fmt(it.max)+'점 만점</span></span><b>'+fmt(up2(ratio*it.max))+'점 이상</b></div>').join('');
+  const groups = [];
+  s.left.forEach(it => { let g = groups.find(x => x.area===it.area); if (!g) groups.push(g = {area:it.area, items:[]}); g.items.push(it); });
+  E.innerHTML = '<h3>남은 평가에서 모두 같은 비율로 받는다면</h3>' + groups.map(g => {
+    const rows = g.items.map(it => '<div class="need"><span>'+esc(itemName(it))+'<br><span class="note">'+fmt(it.max)+'점 만점</span></span><b>'+fmt(up2(ratio*it.max))+'점 이상</b></div>').join('');
+    if (g.items.length < 2) return rows;
+    const mx = g.items.reduce((a,it) => a+it.max, 0), all = CFG.items.filter(it => it.area===g.area).length===g.items.length;
+    return rows + '<div class="need sum"><span>'+esc(g.area)+(all?' 합계':' 남은 과제 합계')+'<br><span class="note">'+g.items.map(it => esc(it.sub||it.area)).join(' + ')+', '+fmt(mx)+'점 만점</span></span><b>'+fmt(up2(ratio*mx))+'점 이상</b></div>';
+  }).join('');
   // 예상 점수로 따져 보기
   W.classList.remove('hide');
   const keys = s.left.map(keyOf);
